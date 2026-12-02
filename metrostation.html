@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7f2">
+  <meta name="description" content="Find famous places and local food favourites around metro stations.">
+  <title>Go Spot — good places, one stop away</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172923;
+      --muted: #748079;
+      --green: #245c46;
+      --green-dark: #194733;
+      --lime: #d7ed9f;
+      --paper: #f5f7f2;
+      --line: #e8ece5;
+      --white: #fff;
+      --shadow: 0 16px 45px rgba(29, 55, 42, .08);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    a { color: inherit; }
+    [hidden] { display: none !important; }
+
+    .topbar {
+      width: min(1120px, calc(100% - 48px));
+      height: 78px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 800; font-size: 20px; letter-spacing: -.7px; }
+    .brand-mark { width: 35px; height: 35px; display: grid; place-items: center; border-radius: 12px; background: var(--green); color: white; }
+    .brand-mark svg { width: 20px; }
+    .top-note { color: var(--muted); font-size: 13px; }
+
+    main { overflow: hidden; }
+    .hero {
+      position: relative;
+      padding: 82px 24px 70px;
+      text-align: center;
+      background:
+        radial-gradient(ellipse at 12% 20%, rgba(216, 236, 191, .45), transparent 30%),
+        radial-gradient(ellipse at 88% 12%, rgba(222, 233, 201, .58), transparent 25%),
+        var(--paper);
+    }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 8px 13px; border: 1px solid #dfe8d8; border-radius: 99px;
+      background: rgba(255,255,255,.62); color: var(--green); font-size: 12px; font-weight: 700;
+      letter-spacing: .04em; text-transform: uppercase;
+    }
+    .eyebrow-dot { width: 7px; height: 7px; border-radius: 50%; background: #79a85c; }
+    h1 { max-width: 720px; margin: 22px auto 13px; font-size: clamp(42px, 6vw, 68px); line-height: 1.04; letter-spacing: -.065em; }
+    h1 span { color: var(--green); }
+    .hero-copy { margin: 0 auto; max-width: 510px; color: var(--muted); font-size: 16px; line-height: 1.65; }
+
+    .search-wrap { position: relative; z-index: 3; width: min(620px, 100%); margin: 32px auto 0; }
+    .search-box {
+      display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 19px;
+      border: 1px solid #e8ece5; border-radius: 17px; background: var(--white);
+      box-shadow: 0 14px 36px rgba(30, 59, 43, .11);
+    }
+    .search-icon { flex: 0 0 auto; width: 21px; height: 21px; color: #78857c; }
+    .search-box input { flex: 1; min-width: 0; padding: 12px 0; border: 0; outline: 0; color: var(--ink); font-size: 15px; background: transparent; }
+    .search-box input::placeholder { color: #9aa39c; }
+    .search-button { flex: 0 0 auto; border: 0; border-radius: 11px; padding: 13px 20px; background: var(--green); color: white; font-size: 14px; font-weight: 700; transition: background .2s, transform .2s; }
+    .search-button:hover { background: var(--green-dark); transform: translateY(-1px); }
+    .suggestions {
+      position: absolute; top: calc(100% + 8px); left: 0; right: 0; display: none;
+      padding: 7px; border: 1px solid var(--line); border-radius: 14px; background: white; box-shadow: var(--shadow); text-align: left;
+    }
+    .suggestions.open { display: block; }
+    .suggestion { display: flex; width: 100%; align-items: center; gap: 12px; padding: 11px; border: 0; border-radius: 9px; background: transparent; text-align: left; }
+    .suggestion:hover, .suggestion:focus-visible { background: #f4f7f1; outline: 0; }
+    .suggestion-pin { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; background: #eff5e8; color: var(--green); }
+    .suggestion-name { font-size: 14px; font-weight: 700; }
+    .suggestion-city { margin-left: auto; color: var(--muted); font-size: 12px; }
+    .popular { display: flex; justify-content: center; flex-wrap: wrap; align-items: center; gap: 9px; margin: 17px auto 0; color: var(--muted); font-size: 12px; }
+    .popular button { border: 1px solid #e2e8de; border-radius: 99px; padding: 7px 11px; background: rgba(255,255,255,.65); color: #4a5b50; font-size: 12px; transition: .2s; }
+    .popular button:hover { border-color: #b6cba8; background: white; color: var(--green); }
+
+    .results-section { width: min(1120px, calc(100% - 48px)); margin: 0 auto; padding: 28px 0 75px; }
+    .results-head { display: flex; justify-content: space-between; align-items: end; gap: 20px; margin: 0 0 22px; }
+    .results-kicker { margin: 0 0 7px; color: #839087; font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+    h2 { margin: 0; font-size: clamp(23px, 3vw, 30px); letter-spacing: -.045em; }
+    .station-city { margin: 7px 0 0; color: var(--muted); font-size: 14px; }
+    .filter-list { display: flex; flex-wrap: wrap; gap: 7px; }
+    .filter-button { border: 1px solid #e2e8df; border-radius: 99px; padding: 9px 13px; background: transparent; color: #657269; font-size: 12px; font-weight: 650; }
+    .filter-button:hover { border-color: #b7c9ae; }
+    .filter-button.active { border-color: var(--green); background: var(--green); color: white; }
+    .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 17px; }
+    .place-card { min-height: 238px; display: flex; flex-direction: column; padding: 21px; border: 1px solid var(--line); border-radius: 17px; background: white; box-shadow: 0 3px 12px rgba(35, 54, 41, .025); transition: transform .2s, box-shadow .2s; }
+    .place-card:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
+    .nearby-extras { margin-top: 30px; }
+    .nearby-title { margin: 0 0 13px; font-size: 17px; letter-spacing: -.025em; }
+    .nearby-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 17px; }
+    .nearby-card { color: inherit; text-decoration: none; }
+    .card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .place-icon { width: 43px; height: 43px; display: grid; place-items: center; border-radius: 13px; background: #f1f5ed; font-size: 21px; }
+    .place-category { border-radius: 99px; padding: 7px 9px; background: #f6f7f4; color: #78837a; font-size: 10px; font-weight: 750; letter-spacing: .04em; text-transform: uppercase; }
+    .place-card h3 { margin: 18px 0 6px; font-size: 17px; letter-spacing: -.025em; }
+    .place-card p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
+    .card-bottom { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: auto; padding-top: 20px; }
+    .place-area { color: #829087; font-size: 11px; }
+    .map-link { display: inline-flex; align-items: center; gap: 5px; color: var(--green); text-decoration: none; font-size: 12px; font-weight: 750; white-space: nowrap; }
+    .map-link:hover { color: var(--green-dark); text-decoration: underline; }
+    .empty-state { grid-column: 1 / -1; padding: 46px 20px; border: 1px dashed #dce4d8; border-radius: 17px; color: var(--muted); text-align: center; }
+    .empty-state strong { display: block; margin-bottom: 7px; color: var(--ink); font-size: 16px; }
+    .data-note { margin: 18px 0 0; color: #9aa39b; font-size: 11px; line-height: 1.5; text-align: center; }
+    footer { border-top: 1px solid #e8ece5; padding: 21px 24px; color: #89938b; font-size: 12px; text-align: center; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+
+    @media (max-width: 760px) {
+      .hero { padding: 60px 20px 52px; }
+      .topbar, .results-section { width: calc(100% - 36px); }
+      .top-note { font-size: 11px; }
+      .results-head { align-items: flex-start; flex-direction: column; }
+      .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 520px) {
+      .topbar { height: 66px; }
+      .top-note { display: none; }
+      .hero { padding-top: 48px; }
+      h1 { max-width: 390px; font-size: 43px; }
+      .hero-copy { font-size: 14px; }
+      .search-box { gap: 9px; padding-left: 13px; }
+      .search-box input { font-size: 13px; }
+      .search-button { padding: 12px 13px; font-size: 13px; }
+      .popular { gap: 7px; }
+      .popular-label { width: 100%; }
+      .cards { grid-template-columns: 1fr; }
+      .nearby-cards { grid-template-columns: 1fr; }
+      .place-card { min-height: 216px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="Go Spot home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12Z" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9" r="2.5" stroke="currentColor" stroke-width="2"/></svg>
+      </span>
+      Go Spot
+    </a>
+    <span class="top-note">A little detour. A really good day.</span>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="page-title">
+      <div class="eyebrow"><span class="eyebrow-dot"></span> Your city, one stop at a time</div>
+      <h1 id="page-title">Good places are<br><span>closer than you think.</span></h1>
+      <p class="hero-copy">Pick a metro station. We’ll point you to the local favourites, iconic sights and food spots worth stepping out for.</p>
+
+      <div class="search-wrap">
+        <form class="search-box" id="search-form" role="search">
+          <label class="sr-only" for="station-search">Search a metro station</label>
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4.2 4.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <input id="station-search" type="search" placeholder="Type a metro station, e.g. Indiranagar" autocomplete="off" aria-autocomplete="list" aria-controls="station-suggestions">
+          <button class="search-button" type="submit">Find places</button>
+        </form>
+        <div class="suggestions" id="station-suggestions" role="listbox" aria-label="Matching metro stations"></div>
+      </div>
+      <div class="popular" aria-label="Popular stations">
+        <span class="popular-label">Try a station:</span>
+        <button type="button" data-station="Indiranagar">Indiranagar</button>
+        <button type="button" data-station="Nadaprabhu Kempegowda Station, Majestic">Nadaprabhu Majestic</button>
+        <button type="button" data-station="Chickpete">Chickpete</button>
+        <button type="button" data-station="Chandni Chowk">Chandni Chowk</button>
+        <button type="button" data-station="Rajiv Chowk">Rajiv Chowk</button>
+      </div>
+    </section>
+
+    <section class="results-section" aria-live="polite" aria-labelledby="results-title">
+      <div class="results-head">
+        <div>
+          <p class="results-kicker" id="results-kicker">A few local favourites</p>
+          <h2 id="results-title">Start with a station</h2>
+          <p class="station-city" id="station-city">Choose one above to see what’s nearby.</p>
+        </div>
+        <div class="filter-list" id="filters" aria-label="Filter places" hidden>
+          <button class="filter-button active" type="button" data-filter="all">Everything</button>
+          <button class="filter-button" type="button" data-filter="food">Food spots</button>
+          <button class="filter-button" type="button" data-filter="places">Places</button>
+          <button class="filter-button" type="button" data-filter="sweets">Coffee & sweets</button>
+        </div>
+      </div>
+      <div class="cards" id="place-cards">
+        <div class="empty-state"><strong>Where are you hopping off?</strong>Search a station or pick one of the popular stops above.</div>
+      </div>
+      <section class="nearby-extras" id="nearby-extras" aria-labelledby="nearby-title" hidden>
+        <h3 class="nearby-title" id="nearby-title">Also nearby</h3>
+        <div class="nearby-cards" id="nearby-cards"></div>
+      </section>
+      <p class="data-note">Bengaluru metro stations are searchable by name and common spelling. Malls and hotel searches are available for every station; selected stations also have hand-picked starter guides.</p>
+    </section>
+  </main>
+  <footer>Made for curious commutes <span aria-hidden="true">✳</span></footer>
+
+  <script>
+    const stations = [
+      {
+        name: "Indiranagar", city: "Bengaluru", line: "Purple Line", aliases: ["Indira Nagar", "Bangalore"],
+        places: [
+          { name: "Toit", category: "food", label: "Pub & dining", icon: "🍕", area: "100 Feet Road", description: "A lively neighbourhood brewpub known for its wood-fired pizzas and easygoing crowd." },
+          { name: "Milano Ice Cream", category: "sweets", label: "Dessert", icon: "🍨", area: "Indiranagar", description: "A much-loved stop for generous scoops of Italian-style gelato." },
+          { name: "The Pizza Bakery", category: "food", label: "Local favourite", icon: "🍽️", area: "Indiranagar", description: "Sourdough pizzas and a relaxed neighbourhood dining room." },
+          { name: "100 Feet Road", category: "places", label: "Neighbourhood", icon: "🛍️", area: "Indiranagar", description: "Browse the area's busy stretch of independent shops, cafés and restaurants." }
+        ]
+      },
+      {
+        name: "MG Road", city: "Bengaluru", line: "Purple Line", aliases: ["Mahatma Gandhi Road", "Bangalore"],
+        places: [
+          { name: "Church Street", category: "places", label: "City stroll", icon: "📚", area: "Church Street", description: "A lively pedestrian-friendly stretch lined with bookshops, cafés and little discoveries." },
+          { name: "Airlines Hotel", category: "food", label: "Bengaluru classic", icon: "🥘", area: "Lavelle Road", description: "An open-air institution for South Indian tiffin and a relaxed meal under the trees." },
+          { name: "Koshy's", category: "coffee", label: "Since 1940s", icon: "☕", area: "St. Mark's Road", description: "An old-school Bengaluru restaurant and café with a loyal local following." },
+          { name: "Blossom Book House", category: "places", label: "Bookshop", icon: "📖", area: "Church Street", description: "A much-loved bookshop for browsing new, used and hard-to-find reads." }
+        ]
+      },
+      {
+        name: "Chandni Chowk", city: "Delhi", line: "Yellow Line", aliases: ["Old Delhi"],
+        places: [
+          { name: "Paranthe Wali Gali", category: "food", label: "Street-food classic", icon: "🫓", area: "Chandni Chowk", description: "A famous lane where stuffed parathas have been part of Old Delhi's food story for generations." },
+          { name: "Old Famous Jalebi Wala", category: "sweets", label: "Sweet stop", icon: "🍯", area: "Dariba Kalan", description: "A tiny, historic counter known for hot, syrupy jalebis." },
+          { name: "Jama Masjid", category: "places", label: "Landmark", icon: "🕌", area: "Old Delhi", description: "One of India's largest mosques, surrounded by the colour and bustle of Old Delhi." },
+          { name: "Karim's", category: "food", label: "Delhi institution", icon: "🍛", area: "Near Jama Masjid", description: "A celebrated Old Delhi kitchen known for rich Mughlai dishes and kebabs." }
+        ]
+      },
+      {
+        name: "Rajiv Chowk", city: "Delhi", line: "Yellow & Blue Lines", aliases: ["Connaught Place", "CP"],
+        places: [
+          { name: "Wenger's", category: "sweets", label: "Since 1926", icon: "🥐", area: "A Block, Connaught Place", description: "A beloved bakery and confectioner serving Delhi favourites for nearly a century." },
+          { name: "United Coffee House", category: "food", label: "Heritage dining", icon: "🍽️", area: "E Block, Connaught Place", description: "A grand, old-world dining room and a long-running Connaught Place institution." },
+          { name: "Jantar Mantar", category: "places", label: "Historic site", icon: "☀️", area: "Sansad Marg", description: "An 18th-century open-air observatory tucked into the heart of the city." },
+          { name: "Indian Coffee House", category: "coffee", label: "Local classic", icon: "☕", area: "Mohan Singh Place", description: "A no-fuss café with old-Delhi charm, strong coffee and an enduring local following." }
+        ]
+      },
+      {
+        name: "Hauz Khas", city: "Delhi", line: "Yellow Line", aliases: ["Hauz Khas Village"],
+        places: [
+          { name: "Hauz Khas Fort & Lake", category: "places", label: "Heritage & nature", icon: "🏛️", area: "Hauz Khas Village", description: "A peaceful reservoir and medieval ruins make for a memorable city-side wander." },
+          { name: "Naivedyam", category: "food", label: "South Indian", icon: "🥞", area: "Hauz Khas Village", description: "A popular spot for South Indian comfort food in a colourful setting." },
+          { name: "Yeti — The Himalayan Kitchen", category: "food", label: "Himalayan food", icon: "🥟", area: "Hauz Khas Village", description: "A cosy village favourite for momos and flavours from the Himalayan region." },
+          { name: "Hauz Khas Village", category: "places", label: "Neighbourhood", icon: "🎨", area: "Hauz Khas", description: "Explore a lively pocket of galleries, boutiques, cafés and tucked-away lanes." }
+        ]
+      },
+      {
+        name: "Ghatkopar", city: "Mumbai", line: "Blue Line 1", aliases: ["Ghatkopar West"],
+        places: [
+          { name: "Achija", category: "food", label: "Mumbai favourite", icon: "🥪", area: "Ghatkopar West", description: "A busy vegetarian restaurant known for its Indian snacks and hearty meals." },
+          { name: "R City Mall", category: "places", label: "Shopping & more", icon: "🛍️", area: "Ghatkopar West", description: "A large mall with shops, a cinema and plenty of dining options." },
+          { name: "Ghatkopar Khau Galli", category: "food", label: "Street eats", icon: "🌯", area: "Ghatkopar East", description: "Follow the aromas for a mix of Mumbai street snacks and quick bites." }
+        ]
+      }
+    ];
+
+    const bengaluruStations = [
+      ["Whitefield (Kadugodi)", "Purple Line", ["Whitefield", "Kadugodi"]],
+      ["Hopefarm Channasandra", "Purple Line", ["Hope Farm"]],
+      ["Kadugodi Tree Park", "Purple Line", ["Kadugodi"]],
+      ["Pattandur Agrahara", "Purple Line", ["ITPL"]],
+      ["Sri Sathya Sai Hospital", "Purple Line", []],
+      ["Nallurhalli", "Purple Line", []],
+      ["Kundalahalli", "Purple Line", []],
+      ["Seetharamapalya", "Purple Line", []],
+      ["Hoodi", "Purple Line", []],
+      ["Garudacharpalya", "Purple Line", ["Garudachar Palya"]],
+      ["Singayyanapalya", "Purple Line", ["Mahadevapura"]],
+      ["Krishnarajapura", "Purple Line", ["KR Puram", "K R Puram"]],
+      ["Benniganahalli", "Purple Line", ["Tin Factory"]],
+      ["Baiyappanahalli", "Purple Line", ["Baiyyappanahalli"]],
+      ["Swami Vivekananda Road", "Purple Line", ["SV Road", "S V Road"]],
+      ["Halasuru", "Purple Line", ["Ulsoor"]],
+      ["Trinity", "Purple Line", []],
+      ["MG Road", "Purple Line / Pink Line", ["Mahatma Gandhi Road", "M G Road"]],
+      ["Cubbon Park", "Purple Line", []],
+      ["Dr. B. R. Ambedkar Station, Vidhana Soudha", "Purple Line", ["Vidhana Soudha", "Ambedkar Station"]],
+      ["Sir M. Visveshwaraya Station, Central College", "Purple Line", ["Central College", "Sir M Visvesvaraya"]],
+      ["Nadaprabhu Kempegowda Station, Majestic", "Purple Line / Green Line", ["Nadaprabhu", "Kempegowda", "Majestic"]],
+      ["Krantivira Sangolli Rayanna Railway Station", "Purple Line", ["KSR Railway Station", "City Railway Station"]],
+      ["Magadi Road", "Purple Line", []],
+      ["Hosahalli", "Purple Line", ["Sri Balagangadharanatha Swamiji Station"]],
+      ["Vijayanagar", "Purple Line", []],
+      ["Attiguppe", "Purple Line", []],
+      ["Deepanjali Nagar", "Purple Line", []],
+      ["Mysuru Road", "Purple Line", ["Mysore Road"]],
+      ["Pantharapalya–Nayandahalli", "Purple Line", ["Nayandahalli", "Pantharapalya"]],
+      ["Rajarajeshwari Nagar", "Purple Line", ["RR Nagar", "R R Nagar"]],
+      ["Jnanabharathi", "Purple Line", ["Jnana Bharathi"]],
+      ["Pattanagere", "Purple Line", []],
+      ["Kengeri Bus Terminal", "Purple Line", ["Kengeri TTMC"]],
+      ["Kengeri", "Purple Line", []],
+      ["Challaghatta", "Purple Line", []],
+      ["Madavara", "Green Line", ["BIEC"]],
+      ["Chikkabidarakallu", "Green Line", ["Jindal"]],
+      ["Manjunath Nagar", "Green Line", ["Manjunathanagara"]],
+      ["Nagasandra", "Green Line", []],
+      ["Dasarahalli", "Green Line", []],
+      ["Jalahalli", "Green Line", []],
+      ["Peenya Industry", "Green Line", []],
+      ["Peenya", "Green Line", []],
+      ["Goraguntepalya", "Green Line", ["Yeshwanthpur Industry"]],
+      ["Yeshwanthpur", "Green Line", ["Yesvantpur"]],
+      ["Sandal Soap Factory", "Green Line", []],
+      ["Mahalakshmi", "Green Line", []],
+      ["Rajajinagar", "Green Line", []],
+      ["Mahakavi Kuvempu Road", "Green Line", ["Kuvempu Road"]],
+      ["Srirampura", "Green Line", []],
+      ["Mantri Square Sampige Road", "Green Line", ["Sampige Road"]],
+      ["Chickpete", "Green Line", ["Chickpet"]],
+      ["Krishna Rajendra Market", "Green Line", ["KR Market", "K R Market"]],
+      ["National College", "Green Line", []],
+      ["Lalbagh", "Green Line", ["Lal Bagh"]],
+      ["Southend Circle", "Green Line", ["South End Circle"]],
+      ["Jayanagar", "Green Line", []],
+      ["Rashtreeya Vidyalaya Road", "Green Line / Yellow Line", ["RV Road", "R V Road"]],
+      ["Banashankari", "Green Line", []],
+      ["Jaya Prakash Nagar", "Green Line", ["JP Nagar", "Sarakki"]],
+      ["Yelachenahalli", "Green Line", []],
+      ["Konanakunte Cross", "Green Line", ["Konankunte Cross"]],
+      ["Doddakallasandra", "Green Line", []],
+      ["Vajarahalli", "Green Line", []],
+      ["Thalaghattapura", "Green Line", []],
+      ["Silk Institute", "Green Line", []],
+      ["Ragigudda", "Yellow Line", []],
+      ["Jayadeva Hospital", "Yellow Line / Pink Line", []],
+      ["Kalena Agrahara", "Pink Line", []],
+      ["Hulimavu", "Pink Line", []],
+      ["Bilekahalli IIM-B", "Pink Line", ["IIM-B", "IIM Bangalore"]],
+      ["JP Nagar 4th Phase", "Pink Line", ["JP Nagar Phase 4"]],
+      ["S.G. Palya (Suddagunte Palya)", "Pink Line", ["Suddagunte Palya", "SG Palya"]],
+      ["BTM Layout", "Yellow Line", []],
+      ["Central Silk Board", "Yellow Line", ["Silk Board"]],
+      ["Bommanahalli", "Yellow Line", []],
+      ["Hongasandra", "Yellow Line", []],
+      ["Kudlu Gate", "Yellow Line", []],
+      ["Singasandra", "Yellow Line", []],
+      ["Hosa Road", "Yellow Line", []],
+      ["Beratena Agrahara", "Yellow Line", ["Hosa Road Metro"]],
+      ["Electronic City", "Yellow Line", ["E-City"]],
+      ["Infosys Foundation Konappana Agrahara", "Yellow Line", ["Konappana Agrahara"]],
+      ["Huskur Road", "Yellow Line", []],
+      ["Biocon Hebbagodi", "Yellow Line", ["Hebbagodi"]],
+      ["Delta Electronics Bommasandra", "Yellow Line", ["Bommasandra"]]
+    ];
+
+    bengaluruStations.forEach(([name, line, aliases]) => {
+      const existingStation = stations.find(station => station.city === "Bengaluru" && station.name === name);
+      if (existingStation) {
+        existingStation.line = line;
+        existingStation.aliases = [...new Set([...existingStation.aliases, ...aliases])];
+      } else {
+        stations.push({ name, city: "Bengaluru", line, aliases });
+      }
+    });
+
+    const searchInput = document.querySelector("#station-search");
+    const suggestions = document.querySelector("#station-suggestions");
+    const cards = document.querySelector("#place-cards");
+    const nearbyExtras = document.querySelector("#nearby-extras");
+    const nearbyCards = document.querySelector("#nearby-cards");
+    const filters = document.querySelector("#filters");
+    const filterButtons = [...document.querySelectorAll(".filter-button")];
+    let activeStation = null;
+    let activeFilter = "all";
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, char => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[char]);
+    }
+
+    function findMatches(query) {
+      const needle = query.trim().toLocaleLowerCase();
+      if (!needle) return [];
+      return stations.filter(station =>
+        [station.name, station.city, ...station.aliases].some(value =>
+          value.toLocaleLowerCase().includes(needle)
+        )
+      ).slice(0, 5);
+    }
+
+    function renderSuggestions(matches) {
+      if (!matches.length) {
+        suggestions.innerHTML = "";
+        suggestions.classList.remove("open");
+        return;
+      }
+      suggestions.innerHTML = matches.map((station, index) => `
+        <button class="suggestion" type="button" role="option" aria-selected="false" data-index="${index}">
+          <span class="suggestion-pin" aria-hidden="true">⌖</span>
+          <span class="suggestion-name">${escapeHtml(station.name)}</span>
+          <span class="suggestion-city">${escapeHtml(station.city)} · ${escapeHtml(station.line)}</span>
+        </button>
+      `).join("");
+      suggestions.classList.add("open");
+      suggestions.querySelectorAll(".suggestion").forEach((button, index) => {
+        button.addEventListener("click", () => selectStation(matches[index]));
+      });
+    }
+
+    function renderPlaces() {
+      if (!activeStation) return;
+      if (!activeStation.places) {
+        cards.innerHTML = `
+          <a class="place-card map-discovery" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`famous places near ${activeStation.name} metro station, Bengaluru`)}" target="_blank" rel="noopener noreferrer">
+            <div class="card-top"><span class="place-icon" aria-hidden="true">📍</span><span class="place-category">Explore nearby</span></div>
+            <h3>Famous places around ${escapeHtml(activeStation.name)}</h3>
+            <p>Open a nearby map search to discover landmarks, sights and local favourites around this station.</p>
+            <div class="card-bottom"><span class="place-area">${escapeHtml(activeStation.city)}</span><span class="map-link">Explore places ↗</span></div>
+          </a>
+          <a class="place-card map-discovery" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`popular food near ${activeStation.name} metro station, Bengaluru`)}" target="_blank" rel="noopener noreferrer">
+            <div class="card-top"><span class="place-icon" aria-hidden="true">🍜</span><span class="place-category">Food nearby</span></div>
+            <h3>Food spots around ${escapeHtml(activeStation.name)}</h3>
+            <p>Find restaurants, street food and popular local eats close to the station.</p>
+            <div class="card-bottom"><span class="place-area">${escapeHtml(activeStation.city)}</span><span class="map-link">Explore food ↗</span></div>
+          </a>
+        `;
+        return;
+      }
+      const places = activeStation.places.filter(place =>
+        activeFilter === "all" ||
+        activeFilter === "food" && ["food", "coffee"].includes(place.category) ||
+        activeFilter === "places" && place.category === "places" ||
+        activeFilter === "sweets" && ["sweets", "coffee"].includes(place.category)
+      );
+      if (!places.length) {
+        cards.innerHTML = '<div class="empty-state"><strong>No matches in this category yet.</strong>Try another filter to explore this station.</div>';
+        return;
+      }
+      cards.innerHTML = places.map(place => {
+        const mapQuery = encodeURIComponent(`${place.name}, ${place.area}, near ${activeStation.name} metro station`);
+        return `
+          <article class="place-card">
+            <div class="card-top">
+              <span class="place-icon" aria-hidden="true">${place.icon}</span>
+              <span class="place-category">${escapeHtml(place.label)}</span>
+            </div>
+            <h3>${escapeHtml(place.name)}</h3>
+            <p>${escapeHtml(place.description)}</p>
+            <div class="card-bottom">
+              <span class="place-area">${escapeHtml(place.area)}</span>
+              <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=${mapQuery}" target="_blank" rel="noopener noreferrer">Open map <span aria-hidden="true">↗</span></a>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function renderNearbyExtras() {
+      if (!activeStation) {
+        nearbyExtras.hidden = true;
+        nearbyCards.innerHTML = "";
+        return;
+      }
+
+      const options = [
+        { label: "Shopping malls", query: "shopping malls", icon: "🛍️", description: "Find malls and shopping centres around this station." },
+        { label: "Hotels", query: "hotels", icon: "🏨", description: "Find hotels and places to stay around this station." }
+      ];
+      nearbyCards.innerHTML = options.map(option => {
+        const query = encodeURIComponent(`${option.query} near ${activeStation.name} metro station, ${activeStation.city}`);
+        return `
+          <a class="place-card nearby-card" href="https://www.google.com/maps/search/?api=1&query=${query}" target="_blank" rel="noopener noreferrer">
+            <div class="card-top">
+              <span class="place-icon" aria-hidden="true">${option.icon}</span>
+              <span class="place-category">Around ${escapeHtml(activeStation.name)}</span>
+            </div>
+            <h3>${option.label} near ${escapeHtml(activeStation.name)}</h3>
+            <p>${option.description}</p>
+            <div class="card-bottom">
+              <span class="place-area">${escapeHtml(activeStation.city)}</span>
+              <span class="map-link">Explore map <span aria-hidden="true">↗</span></span>
+            </div>
+          </a>
+        `;
+      }).join("");
+      nearbyExtras.hidden = false;
+    }
+
+    function selectStation(station) {
+      activeStation = station;
+      activeFilter = "all";
+      searchInput.value = station.name;
+      suggestions.classList.remove("open");
+      document.querySelector("#results-kicker").textContent = station.places
+        ? `${station.line} · ${station.places.length} picks`
+        : `${station.city} metro · ${station.line}`;
+      document.querySelector("#results-title").textContent = `Around ${station.name}`;
+      document.querySelector("#station-city").textContent = station.city;
+      filters.hidden = !station.places;
+      filterButtons.forEach(button => button.classList.toggle("active", button.dataset.filter === "all"));
+      renderPlaces();
+      renderNearbyExtras();
+    }
+
+    searchInput.addEventListener("input", () => renderSuggestions(findMatches(searchInput.value)));
+    searchInput.addEventListener("focus", () => renderSuggestions(findMatches(searchInput.value)));
+    document.querySelector("#search-form").addEventListener("submit", event => {
+      event.preventDefault();
+      const matches = findMatches(searchInput.value);
+      if (matches.length) {
+        selectStation(matches.find(station => station.name.toLocaleLowerCase() === searchInput.value.trim().toLocaleLowerCase()) || matches[0]);
+      } else if (searchInput.value.trim()) {
+        activeStation = null;
+        filters.hidden = true;
+        renderNearbyExtras();
+        document.querySelector("#results-kicker").textContent = "Station not found";
+        document.querySelector("#results-title").textContent = "We’re still mapping that stop";
+        document.querySelector("#station-city").textContent = "Try one of the stations in our starter guide.";
+        cards.innerHTML = '<div class="empty-state"><strong>No guide for that station yet.</strong>Try Indiranagar, MG Road, Chandni Chowk, Rajiv Chowk, Hauz Khas or Ghatkopar.</div>';
+        suggestions.classList.remove("open");
+      }
+    });
+    filterButtons.forEach(button => button.addEventListener("click", () => {
+      activeFilter = button.dataset.filter;
+      filterButtons.forEach(item => item.classList.toggle("active", item === button));
+      renderPlaces();
+    }));
+    document.querySelectorAll("[data-station]").forEach(button => button.addEventListener("click", () => {
+      const station = stations.find(item => item.name === button.dataset.station);
+      if (station) selectStation(station);
+    }));
+    document.addEventListener("click", event => {
+      if (!event.target.closest(".search-wrap")) suggestions.classList.remove("open");
+    });
+    searchInput.addEventListener("keydown", event => {
+      if (event.key === "Escape") suggestions.classList.remove("open");
+      if (event.key === "ArrowDown" && suggestions.classList.contains("open")) {
+        event.preventDefault();
+        suggestions.querySelector(".suggestion")?.focus();
+      }
+    });
+  </script>
+</body>
+</html>
